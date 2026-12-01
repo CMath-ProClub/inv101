@@ -18,12 +18,17 @@ const themes = [
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <ClerkProvider
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
+      afterSignInUrl="/"
+      afterSignUpUrl="/"
       appearance={{
         variables: {
           colorPrimary: "rgb(var(--accent-primary))",
         },
       }}
     >
+
       <ThemeProvider
         attribute="data-theme"
         defaultTheme="dark"

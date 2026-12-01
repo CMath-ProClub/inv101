@@ -9,8 +9,16 @@ import {
   CardTitle,
 } from "../../../components/ui/card";
 import { StatusBanner } from "../../../components/ui/status-banner";
-import { CapitalGainsCalculatorForm } from "../../../components/calculators/capital-gains-calculator-form";
-import { NetProfitTaxForm } from "../../../components/calculators/net-profit-tax-form";
+import dynamic from "next/dynamic";
+
+const CapitalGainsCalculatorForm = dynamic(
+  () => import("../../../components/calculators/capital-gains-calculator-form").then((mod) => mod.CapitalGainsCalculatorForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
+const NetProfitTaxForm = dynamic(
+  () => import("../../../components/calculators/net-profit-tax-form").then((mod) => mod.NetProfitTaxForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
 
 export const metadata: Metadata = {
   title: "Tax Calculators",

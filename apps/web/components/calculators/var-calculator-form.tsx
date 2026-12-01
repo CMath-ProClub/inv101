@@ -1,41 +1,47 @@
 "use client";
 
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useState, useEffect, useRef, type ChangeEvent } from "react";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Button } from "../ui/button";
 import { cn } from "../../lib/utils";
+import {
+  solveVaR,
+  varVariables,
+  type VaRVariable,
+} from "../../lib/calculators/value-at-risk";
+import { useKeyboardShortcuts, commonCalculatorShortcuts } from "../../hooks/use-keyboard-shortcuts";
+import { useCalculationHistory } from "../../hooks/use-calculation-history";
+import { KeyboardShortcutsHelp } from "../ui/keyboard-shortcuts-help";
+import { CalculationHistorySidebar } from "../ui/calculation-history-sidebar";
 
-const confidenceOptions = [
-  { label: "90% (1.28σ)", value: 90, z: 1.28 },
-  { label: "95% (1.65σ)", value: 95, z: 1.65 },
-  { label: "99% (2.33σ)", value: 99, z: 2.33 },
-];
-
-const horizonOptions = [
-  { label: "1 day", value: 1 },
-  { label: "1 week (5 days)", value: 5 },
-  { label: "1 month (21 days)", value: 21 },
-  { label: "1 year (252 days)", value: 252 },
-];
-
-type VarResult = {
-  varAmount: number;
-  varPercent: number;
-  portfolioFloor: number;
-  summary: string;
-};
+const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
 
 export function VarCalculatorForm({ className }: { className?: string }) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [solveFor, setSolveFor] = useState<VaRVariable>("valueAtRisk");
+  const [valueAtRisk, setValueAtRisk] = useState(10000);
   const [portfolioValue, setPortfolioValue] = useState(100000);
-  const [expectedReturn, setExpectedReturn] = useState(10);
   const [volatility, setVolatility] = useState(15);
-  const [confidence, setConfidence] = useState(95);
-  const [timeHorizon, setTimeHorizon] = useState(21);
-  const [result, setResult] = useState<VarResult | null>(null);
+  const [confidenceLevel, setConfidenceLevel] = useState(95);
+  const [timeHorizon, setTimeHorizon] = useState(1);
+  const [result, setResult] = useState<ReturnType<typeof solveVaR> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const zScore = useMemo(() => confidenceOptions.find((option) => option.value === confidence)?.z ?? 1.65, [confidence]);
+  const { history, saveCalculation, loadCalculation, deleteCalculation, clearHistory } = useCalculationHistory("value-at-risk");
+
+  const shortcuts = [
+    commonCalculatorShortcuts.submit(() => formRef.current?.requestSubmit()),
+    commonCalculatorShortcuts.reset(handleReset),
+  ];
+
+  useKeyboardShortcuts(shortcuts);
+
+  useEffect(() => {
+    if (result) {
+      saveCalculation({ valueAtRisk, portfolioValue, volatility, confidenceLevel, timeHorizon }, result, solveFor);
+    }
+  }, [result]);
 
   const handleNumberChange = (setter: (value: number) => void) => (
     event: ChangeEvent<HTMLInputElement>,
@@ -44,133 +50,222 @@ export function VarCalculatorForm({ className }: { className?: string }) {
     setter(Number.isFinite(value) ? value : 0);
   };
 
-  const handleSelectChange = (setter: (value: number) => void) => (
-    event: ChangeEvent<HTMLSelectElement>,
-  ) => {
-    const value = Number(event.target.value);
-    setter(Number.isFinite(value) ? value : 0);
-  };
+  function handleSolveForChange(event: ChangeEvent<HTMLSelectElement>) {
+    setSolveFor(event.target.value as VaRVariable);
+    setResult(null);
+    setError(null);
+  }
+
+  function handleReset() {
+    setValueAtRisk(10000);
+    setPortfolioValue(100000);
+    setVolatility(15);
+    setConfidenceLevel(95);
+    setTimeHorizon(1);
+    setResult(null);
+    setError(null);
+  }
+
+  function handleLoadCalculation(calc: any) {
+    setValueAtRisk(calc.inputs.valueAtRisk || 10000);
+    setPortfolioValue(calc.inputs.portfolioValue || 100000);
+    setVolatility(calc.inputs.volatility || 15);
+    setConfidenceLevel(calc.inputs.confidenceLevel || 95);
+    setTimeHorizon(calc.inputs.timeHorizon || 1);
+    if (calc.solveFor) setSolveFor(calc.solveFor);
+  }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (portfolioValue <= 0 || volatility < 0) {
-      setError("Portfolio value must be positive and volatility cannot be negative.");
+    setError(null);
+
+    const inputs = {
+      valueAtRisk: solveFor !== "valueAtRisk" ? valueAtRisk : undefined,
+      portfolioValue: solveFor !== "portfolioValue" ? portfolioValue : undefined,
+      volatility: solveFor !== "volatility" ? volatility : undefined,
+      confidenceLevel,
+      timeHorizon,
+    };
+
+    const calculationResult = solveVaR(solveFor, inputs);
+
+    if (!calculationResult) {
+      setError("Unable to calculate. Please check your inputs and try again.");
       setResult(null);
       return;
     }
 
-    setError(null);
-    const dailyReturn = expectedReturn / 100 / 252;
-    const dailyVolatility = (volatility / 100) / Math.sqrt(252);
-    const periodReturn = dailyReturn * timeHorizon;
-    const periodVolatility = dailyVolatility * Math.sqrt(timeHorizon);
-    const varPercent = periodReturn - zScore * periodVolatility;
-    const varAmount = portfolioValue * Math.abs(varPercent);
-    const portfolioFloor = portfolioValue + portfolioValue * varPercent;
-    const tailChance = 100 - confidence;
-    const horizonLabel = horizonOptions.find((option) => option.value === timeHorizon)?.label ?? `${timeHorizon} days`;
-
-    setResult({
-      varAmount,
-      varPercent: Math.abs(varPercent),
-      portfolioFloor,
-      summary: `With ${confidence}% confidence, your portfolio should not lose more than ${formatCurrency(varAmount)} over ${horizonLabel}. There is a ${tailChance}% chance of exceeding this loss.`,
-    });
+    setResult(calculationResult);
   }
 
-  const formatCurrency = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+  const isFieldDisabled = (field: VaRVariable) => field === solveFor;
 
   return (
     <div className={cn("space-y-6", className)}>
-      <form onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-2">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-semibold text-text-primary">Value at Risk (VaR) Calculator</h2>
+        <div className="flex gap-2">
+          <KeyboardShortcutsHelp shortcuts={shortcuts} />
+          <CalculationHistorySidebar history={history} onLoad={handleLoadCalculation} onDelete={deleteCalculation} onClear={clearHistory} />
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-accent-primary/30 bg-accent-primary/5 p-4">
+        <Label htmlFor="solveFor" className="text-sm font-semibold text-text-primary">
+          What do you want to calculate?
+        </Label>
+        <select
+          id="solveFor"
+          aria-label="Select variable to calculate"
+          className="mt-2 h-12 w-full rounded-2xl border border-outline/30 bg-surface-card px-4 text-sm font-semibold text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
+          value={solveFor}
+          onChange={handleSolveForChange}
+        >
+          {Object.entries(varVariables).map(([key, meta]) => (
+            <option key={key} value={key}>
+              {meta.label}
+            </option>
+          ))}
+        </select>
+        <p className="mt-2 text-xs text-text-secondary">
+          Fill in all other fields, and we'll calculate the {varVariables[solveFor].label.toLowerCase()} for you.
+        </p>
+      </div>
+
+      <form ref={formRef} onSubmit={handleSubmit} className="grid gap-4 md:grid-cols-3">
         <div>
-          <Label htmlFor="portfolio-value">Portfolio value ($)</Label>
+          <Label htmlFor="valueAtRisk" className={isFieldDisabled("valueAtRisk") ? "text-text-muted" : ""}>
+            Value at Risk ($) {isFieldDisabled("valueAtRisk") && "← Calculating this"}
+          </Label>
           <Input
-            id="portfolio-value"
+            id="valueAtRisk"
             type="number"
+            step={100}
             min={0}
+            value={valueAtRisk}
+            onChange={handleNumberChange(setValueAtRisk)}
+            disabled={isFieldDisabled("valueAtRisk")}
+            aria-label="Value at risk amount"
+            aria-required={!isFieldDisabled("valueAtRisk")}
+            className={isFieldDisabled("valueAtRisk") ? "bg-accent-primary/10 border-accent-primary/50" : ""}
+          />
+        </div>
+
+        <div>
+          <Label htmlFor="portfolioValue" className={isFieldDisabled("portfolioValue") ? "text-text-muted" : ""}>
+            Portfolio Value ($) {isFieldDisabled("portfolioValue") && "← Calculating this"}
+          </Label>
+          <Input
+            id="portfolioValue"
+            type="number"
             step={1000}
+            min={0}
             value={portfolioValue}
             onChange={handleNumberChange(setPortfolioValue)}
+            disabled={isFieldDisabled("portfolioValue")}
+            aria-label="Portfolio value"
+            aria-required={!isFieldDisabled("portfolioValue")}
+            className={isFieldDisabled("portfolioValue") ? "bg-accent-primary/10 border-accent-primary/50" : ""}
           />
         </div>
+
         <div>
-          <Label htmlFor="expected-return">Expected annual return (%)</Label>
-          <Input
-            id="expected-return"
-            type="number"
-            step={0.1}
-            value={expectedReturn}
-            onChange={handleNumberChange(setExpectedReturn)}
-          />
-        </div>
-        <div>
-          <Label htmlFor="volatility">Annual volatility (%)</Label>
+          <Label htmlFor="volatility" className={isFieldDisabled("volatility") ? "text-text-muted" : ""}>
+            Volatility (%) {isFieldDisabled("volatility") && "← Calculating this"}
+          </Label>
           <Input
             id="volatility"
             type="number"
-            min={0}
             step={0.1}
+            min={0}
             value={volatility}
             onChange={handleNumberChange(setVolatility)}
+            disabled={isFieldDisabled("volatility")}
+            aria-label="Volatility percentage"
+            aria-required={!isFieldDisabled("volatility")}
+            className={isFieldDisabled("volatility") ? "bg-accent-primary/10 border-accent-primary/50" : ""}
           />
-          <p className="mt-1 text-xs text-text-muted">Typical equity portfolios: 15-20%. Bonds: 5-10%.</p>
         </div>
+
         <div>
-          <Label htmlFor="confidence">Confidence level</Label>
-          <select
-            id="confidence"
-            className="h-12 w-full rounded-2xl border border-outline/30 bg-transparent px-4 text-sm text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
-            value={confidence}
-            onChange={handleSelectChange(setConfidence)}
-          >
-            {confidenceOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <Label htmlFor="confidenceLevel">Confidence Level (%)</Label>
+          <Input
+            id="confidenceLevel"
+            type="number"
+            step={1}
+            min={0}
+            max={100}
+            value={confidenceLevel}
+            onChange={handleNumberChange(setConfidenceLevel)}
+            aria-label="Confidence level percentage"
+          />
         </div>
+
         <div>
-          <Label htmlFor="horizon">Time horizon</Label>
-          <select
-            id="horizon"
-            className="h-12 w-full rounded-2xl border border-outline/30 bg-transparent px-4 text-sm text-text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-primary"
+          <Label htmlFor="timeHorizon">Time Horizon (days)</Label>
+          <Input
+            id="timeHorizon"
+            type="number"
+            step={1}
+            min={1}
             value={timeHorizon}
-            onChange={handleSelectChange(setTimeHorizon)}
-          >
-            {horizonOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            onChange={handleNumberChange(setTimeHorizon)}
+            aria-label="Time horizon in days"
+          />
         </div>
-        <div className="md:col-span-2 md:flex md:justify-end">
-          <Button type="submit" className="w-full md:w-auto">
-            Calculate VaR
+
+        <div className="md:self-end flex gap-2">
+          <Button type="submit" className="flex-1">
+            Calculate {varVariables[solveFor].label}
+          </Button>
+          <Button type="button" onClick={handleReset} className="bg-transparent border border-outline/30 text-text-primary hover:bg-surface-muted shadow-none">
+            Reset
           </Button>
         </div>
       </form>
 
-      {error ? <p className="text-sm text-accent-secondary">{error}</p> : null}
+      {error && (
+        <div role="alert" className="rounded-2xl border border-rose-400/30 bg-rose-400/10 p-4">
+          <p className="text-sm font-semibold text-rose-400">{error}</p>
+        </div>
+      )}
 
-      {result ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="rounded-2xl border border-outline/30 bg-surface-muted/60 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-text-muted">Value at risk</p>
-            <p className="mt-2 text-2xl font-semibold text-red-500">{formatCurrency(result.varAmount)}</p>
-            <p className="text-sm text-text-secondary">{(result.varPercent * 100).toFixed(2)}% of the portfolio</p>
+      {result && (
+        <div role="region" aria-label="Calculation results" className="space-y-4">
+          <div className="rounded-2xl border border-accent-primary/30 bg-accent-primary/10 p-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-accent-secondary">
+              {varVariables[solveFor].label}
+            </p>
+            <p className="mt-2 text-4xl font-bold text-accent-primary" aria-live="polite">
+              {solveFor === "volatility"
+                ? `${result.value.toFixed(2)}%`
+                : currency.format(result.value)}
+            </p>
+            <p className="mt-3 text-sm text-text-secondary">{result.explanation}</p>
           </div>
-          <div className="rounded-2xl border border-outline/30 bg-surface-muted/60 p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.35em] text-text-muted">Portfolio floor</p>
-            <p className="mt-2 text-2xl font-semibold text-text-primary">{formatCurrency(result.portfolioFloor)}</p>
-          </div>
-          <div className="md:col-span-2 rounded-2xl border border-outline/30 bg-surface-muted/60 p-4">
-            <p className="text-sm text-text-secondary">{result.summary}</p>
+
+          <div className="grid gap-4 md:grid-cols-3">
+            <div className="rounded-2xl border border-outline/30 bg-surface-muted/60 p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.35em] text-text-muted">Value at Risk</p>
+              <p className="mt-2 text-2xl font-semibold text-rose-400">
+                {currency.format(result.valueAtRisk)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-outline/30 bg-surface-muted/60 p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.35em] text-text-muted">Portfolio Value</p>
+              <p className="mt-2 text-2xl font-semibold text-text-primary">
+                {currency.format(result.portfolioValue)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-outline/30 bg-surface-muted/60 p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.35em] text-text-muted">Risk %</p>
+              <p className="mt-2 text-2xl font-semibold text-text-primary">
+                {result.riskPercent.toFixed(2)}%
+              </p>
+            </div>
           </div>
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

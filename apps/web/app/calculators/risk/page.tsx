@@ -8,9 +8,19 @@ import {
   CardHeader,
   CardTitle,
 } from "../../../components/ui/card";
-import { KellyCalculatorForm } from "../../../components/calculators/kelly-calculator-form";
-import { PositionSizingForm } from "../../../components/calculators/position-sizing-form";
-import { VarCalculatorForm } from "../../../components/calculators/var-calculator-form";
+import dynamic from "next/dynamic";
+const KellyCalculatorForm = dynamic(
+  () => import("../../../components/calculators/kelly-calculator-form").then((mod) => mod.KellyCalculatorForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
+const PositionSizingForm = dynamic(
+  () => import("../../../components/calculators/position-sizing-form").then((mod) => mod.PositionSizingForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
+const VarCalculatorForm = dynamic(
+  () => import("../../../components/calculators/var-calculator-form").then((mod) => mod.VarCalculatorForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
 
 export const metadata: Metadata = {
   title: "Risk Calculators",

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ShareButton } from "../ui/share-button";
 import { SidebarToggle } from "./sidebar-toggle";
+import { ThemeSwitcher } from "../ui/theme-switcher";
 
 export function Header() {
   const pathname = usePathname();
@@ -41,6 +42,7 @@ export function Header() {
         </div>
         <div className="ml-auto flex items-center gap-2 text-[11px] font-semibold text-text-muted">
           <ShareButton className="hidden sm:inline-flex border-outline/40 bg-surface-card/80 text-[11px]" />
+          <ThemeSwitcher />
         </div>
       </div>
     </header>

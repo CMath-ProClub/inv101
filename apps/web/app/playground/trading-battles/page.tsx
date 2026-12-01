@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "../../../components/ui/card";
 import { StatusBanner } from "../../../components/ui/status-banner";
+import { BackLink } from "../../../components/layout/back-link";
 import { leagueTiers } from "../../../lib/league-tiers";
 
 export const metadata: Metadata = {
@@ -25,6 +26,7 @@ const features = [
 export default function TradingBattlesPage() {
   return (
     <div className="space-y-10">
+      <BackLink href="/playground" label="Back to Playground" />
       <header className="space-y-3">
         <Badge variant="soft">Playground • Competitive</Badge>
         <h1 className="text-4xl font-semibold text-text-primary">Head-to-head trading battles</h1>

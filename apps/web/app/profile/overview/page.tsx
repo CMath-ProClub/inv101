@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "../../../components/ui/card";
 import { StatusBanner } from "../../../components/ui/status-banner";
+import { BackLink } from "../../../components/layout/back-link";
 import { fetchAuthedApi } from "../../../lib/api";
 
 export const dynamic = "force-dynamic";
@@ -85,6 +86,7 @@ export default async function ProfileOverviewPage() {
 
   return (
     <div className="space-y-10">
+      <BackLink href="/profile" label="Back to Profile" />
       <header className="space-y-3">
         <Badge variant="soft">Profile</Badge>
         <h1 className="text-4xl font-semibold text-text-primary">Profile overview</h1>

@@ -44,9 +44,8 @@ export default function SignUpPage() {
             },
           }}
           signInUrl="/sign-in"
-          afterSignUpUrl="/"
-          redirectUrl="/"
         />
+
         <p className="text-center text-sm text-text-secondary">
           Already have an account? {" "}
           <Link

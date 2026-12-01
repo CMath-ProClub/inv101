@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "../../../components/ui/card";
 import { StatusBanner } from "../../../components/ui/status-banner";
+import { BackLink } from "../../../components/layout/back-link";
 
 export const metadata: Metadata = {
   title: "Activity Feed",
@@ -24,6 +25,7 @@ const details = [
 export default function ActivityFeedPage() {
   return (
     <div className="space-y-10">
+      <BackLink href="/profile" label="Back to Profile" />
       <header className="space-y-3">
         <Badge variant="soft">Profile • Activity</Badge>
         <h1 className="text-4xl font-semibold text-text-primary">Activity feed</h1>

@@ -8,7 +8,9 @@ import {
   CardTitle,
 } from "../../../components/ui/card";
 import { StatusBanner } from "../../../components/ui/status-banner";
+import { BackLink } from "../../../components/layout/back-link";
 import { fetchAuthedApi } from "../../../lib/api";
+
 
 export const dynamic = "force-dynamic";
 
@@ -93,7 +95,9 @@ export default async function MarketSimulatorPage() {
 
   return (
     <div className="space-y-10">
+      <BackLink href="/playground" label="Back to Playground" />
       <header className="space-y-3">
+
         <Badge variant="soft">Playground • Simulator</Badge>
         <h1 className="text-4xl font-semibold text-text-primary">Market simulator migration</h1>
         <p className="max-w-3xl text-lg text-text-secondary">

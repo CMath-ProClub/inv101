@@ -9,8 +9,16 @@ import {
   CardTitle,
 } from "../../../components/ui/card";
 import { StatusBanner } from "../../../components/ui/status-banner";
-import { StakingYieldCalculatorForm } from "../../../components/calculators/staking-yield-calculator-form";
-import { MiningProfitabilityForm } from "../../../components/calculators/mining-profitability-form";
+import dynamic from "next/dynamic";
+
+const StakingYieldCalculatorForm = dynamic(
+  () => import("../../../components/calculators/staking-yield-calculator-form").then((mod) => mod.StakingYieldCalculatorForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
+const MiningProfitabilityForm = dynamic(
+  () => import("../../../components/calculators/mining-profitability-form").then((mod) => mod.MiningProfitabilityForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
 
 export const metadata: Metadata = {
   title: "Crypto Calculators",

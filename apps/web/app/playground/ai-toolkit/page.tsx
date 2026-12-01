@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from "../../../components/ui/card";
 import { StatusBanner } from "../../../components/ui/status-banner";
+import { BackLink } from "../../../components/layout/back-link";
 
 export const metadata: Metadata = {
   title: "Play the AI",
@@ -24,6 +25,7 @@ const highlights = [
 export default function PlayTheAIPage() {
   return (
     <div className="space-y-10">
+      <BackLink href="/playground" label="Back to Playground" />
       <header className="space-y-3">
         <Badge variant="soft">Playground • AI Toolkit</Badge>
         <h1 className="text-4xl font-semibold text-text-primary">Challenge the AI coach</h1>

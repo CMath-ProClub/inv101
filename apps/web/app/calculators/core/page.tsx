@@ -8,9 +8,21 @@ import {
   CardHeader,
   CardTitle,
 } from "../../../components/ui/card";
-import { CompoundInterestForm } from "../../../components/calculators/compound-interest-form";
-import { RoiCalculatorForm } from "../../../components/calculators/roi-calculator-form";
-import { VolatilityCalculatorForm } from "../../../components/calculators/volatility-calculator-form";
+import dynamic from "next/dynamic";
+
+
+const CompoundInterestForm = dynamic(
+  () => import("../../../components/calculators/compound-interest-form").then((mod) => mod.CompoundInterestForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
+const RoiCalculatorForm = dynamic(
+  () => import("../../../components/calculators/roi-calculator-form").then((mod) => mod.RoiCalculatorForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
+const VolatilityCalculatorForm = dynamic(
+  () => import("../../../components/calculators/volatility-calculator-form").then((mod) => mod.VolatilityCalculatorForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
 
 export const metadata: Metadata = {
   title: "Core Calculators",

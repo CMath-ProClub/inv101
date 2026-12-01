@@ -43,6 +43,7 @@ const achievementsRouter = require('./routes/achievements');
 const activityRouter = require('./routes/activity');
 const leaderboardsRouter = require('./routes/leaderboards');
 const feedbackRouter = require('./routes/feedback');
+const savedCalculationsRouter = require('./routes/savedCalculations');
 const pingerService = require('./services/pingerService');
 const User = require('./models/User');
 const { JWT_SECRET } = require('./middleware/auth');
@@ -80,7 +81,7 @@ if (!clerkReady) {
 
 // Prevent process from exiting on validation errors
 const originalExit = process.exit;
-process.exit = function(code) {
+process.exit = function (code) {
   if (code !== 0) {
     console.error('Process tried to exit with code:', code);
     console.error('Exit prevented to keep server running');
@@ -109,46 +110,46 @@ const originalLog = console.log;
 const originalWarn = console.warn;
 const originalError = console.error;
 
-console.log = function(...args) {
+console.log = function (...args) {
   originalLog(`[${new Date().toISOString()}]`, ...args);
 };
 
-console.warn = function(...args) {
+console.warn = function (...args) {
   originalWarn(`[${new Date().toISOString()}] ⚠️ `, ...args);
 };
 
-console.error = function(...args) {
+console.error = function (...args) {
   originalError(`[${new Date().toISOString()}] ❌`, ...args);
 };
 
 // CORS configuration
 const corsOptions = {
-  origin: isProduction 
+  origin: isProduction
     ? function (origin, callback) {
-        // Allow requests with no origin (like mobile apps or Postman)
-        if (!origin) return callback(null, true);
-        
-        // List of allowed origins in production
-        const allowedOrigins = [
-          process.env.FRONTEND_URL,
-          'https://inv101.vercel.app',
-          'https://investing101.vercel.app',
-          /\.vercel\.app$/,  // Allow any vercel.app subdomain
-        ].filter(Boolean);
-        
-        const isAllowed = allowedOrigins.some(allowed => {
-          if (typeof allowed === 'string') return origin === allowed;
-          if (allowed instanceof RegExp) return allowed.test(origin);
-          return false;
-        });
-        
-        if (isAllowed) {
-          callback(null, true);
-        } else {
-          console.warn(`⚠️  Blocked CORS request from: ${origin}`);
-          callback(new Error('Not allowed by CORS'));
-        }
+      // Allow requests with no origin (like mobile apps or Postman)
+      if (!origin) return callback(null, true);
+
+      // List of allowed origins in production
+      const allowedOrigins = [
+        process.env.FRONTEND_URL,
+        'https://inv101.vercel.app',
+        'https://investing101.vercel.app',
+        /\.vercel\.app$/,  // Allow any vercel.app subdomain
+      ].filter(Boolean);
+
+      const isAllowed = allowedOrigins.some(allowed => {
+        if (typeof allowed === 'string') return origin === allowed;
+        if (allowed instanceof RegExp) return allowed.test(origin);
+        return false;
+      });
+
+      if (isAllowed) {
+        callback(null, true);
+      } else {
+        console.warn(`⚠️  Blocked CORS request from: ${origin}`);
+        callback(new Error('Not allowed by CORS'));
       }
+    }
     : '*', // Allow all origins in development
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -336,6 +337,7 @@ app.use('/api/gamification', require('./routes/gamification'));
 app.use('/api/lessons', require('./routes/lessons'));
 app.use('/api/user-profile', require('./routes/userProfile'));
 app.use('/api/challenges', require('./routes/challenges'));
+app.use('/api/saved-calculations', savedCalculationsRouter);
 const PORT = process.env.PORT || 4000;
 
 // Connect to MongoDB
@@ -356,7 +358,7 @@ app.get('/health', (req, res) => {
   const envPresence = {
     MONGODB_URI: !!process.env.MONGODB_URI,
     JWT_SECRET: !!process.env.JWT_SECRET,
-  // Legacy third-party auth variables intentionally omitted
+    // Legacy third-party auth variables intentionally omitted
     APP_URL: !!process.env.APP_URL,
     ADMIN_TOKEN: !!process.env.ADMIN_TOKEN
   };
@@ -435,9 +437,9 @@ app.get('/api/health', (req, res) => {
  * Note: Simulation feature temporarily disabled
  */
 app.post('/api/simulate', async (req, res) => {
-  res.status(503).json({ 
-    success: false, 
-    error: 'Simulation feature is currently disabled. Focus on real market data analysis!' 
+  res.status(503).json({
+    success: false,
+    error: 'Simulation feature is currently disabled. Focus on real market data analysis!'
   });
 });
 
@@ -488,7 +490,7 @@ async function fetchTopMarketCap(limit = 50) {
 // Helper: Add recognizable companies for fallback scenarios
 function getRecognizableCompanies(limit = 50) {
   const fallbackTickers = [
-    'AAPL','MSFT','GOOGL','AMZN','META','TSLA','NVDA','JPM','V','UNH','HD','MA','PG','DIS','BAC','KO','PEP','MRK','ABBV','T','NFLX','ADBE','CRM','AVGO','COST','WMT','MCD','INTC','CSCO','CMCSA','TXN','HON','QCOM','ACN','LIN','DHR','NEE','MDT','BMY','SBUX','AMGN','LOW','CVX','TMO','ISRG','GILD','VRTX','REGN','BKNG','LRCX','DE'
+    'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'META', 'TSLA', 'NVDA', 'JPM', 'V', 'UNH', 'HD', 'MA', 'PG', 'DIS', 'BAC', 'KO', 'PEP', 'MRK', 'ABBV', 'T', 'NFLX', 'ADBE', 'CRM', 'AVGO', 'COST', 'WMT', 'MCD', 'INTC', 'CSCO', 'CMCSA', 'TXN', 'HON', 'QCOM', 'ACN', 'LIN', 'DHR', 'NEE', 'MDT', 'BMY', 'SBUX', 'AMGN', 'LOW', 'CVX', 'TMO', 'ISRG', 'GILD', 'VRTX', 'REGN', 'BKNG', 'LRCX', 'DE'
   ];
 
   return fallbackTickers.slice(0, limit).map((ticker) => ({
@@ -519,14 +521,14 @@ function getRecognizableCompanies(limit = 50) {
 app.get('/api/stocks/cached/:ticker', (req, res) => {
   const ticker = req.params.ticker.toUpperCase();
   const stock = stockCache.getStock(ticker);
-  
+
   if (!stock) {
-    return res.status(404).json({ 
+    return res.status(404).json({
       success: false,
-      error: 'Stock not found in cache. Try /api/stocks/:ticker for live data.' 
+      error: 'Stock not found in cache. Try /api/stocks/:ticker for live data.'
     });
   }
-  
+
   res.json({
     success: true,
     stock,
@@ -542,14 +544,14 @@ app.get('/api/stocks/cached/:ticker', (req, res) => {
 app.get('/api/stocks/compare/:ticker', (req, res) => {
   const ticker = req.params.ticker.toUpperCase();
   const comparison = stockCache.compareToSP500(ticker);
-  
+
   if (!comparison) {
-    return res.status(404).json({ 
+    return res.status(404).json({
       success: false,
-      error: 'Stock not found or S&P 500 data unavailable' 
+      error: 'Stock not found or S&P 500 data unavailable'
     });
   }
-  
+
   res.json({
     success: true,
     comparison,
@@ -564,7 +566,7 @@ app.get('/api/stocks/compare/:ticker', (req, res) => {
 app.get('/api/stocks/top-performers', (req, res) => {
   const limit = parseInt(req.query.limit) || 50;
   const performers = stockCache.getTopPerformers(limit);
-  
+
   res.json({
     success: true,
     count: performers.length,
@@ -580,7 +582,7 @@ app.get('/api/stocks/top-performers', (req, res) => {
 app.get('/api/stocks/worst-performers', (req, res) => {
   const limit = parseInt(req.query.limit) || 50;
   const performers = stockCache.getWorstPerformers(limit);
-  
+
   res.json({
     success: true,
     count: performers.length,
@@ -596,16 +598,16 @@ app.get('/api/stocks/worst-performers', (req, res) => {
 app.get('/api/stocks/search', (req, res) => {
   const query = req.query.q || req.query.query || '';
   const limit = parseInt(req.query.limit) || 20;
-  
+
   if (!query || query.length < 1) {
-    return res.status(400).json({ 
+    return res.status(400).json({
       success: false,
-      error: 'Query parameter required' 
+      error: 'Query parameter required'
     });
   }
-  
+
   const results = stockCache.searchStocks(query, limit);
-  
+
   res.json({
     success: true,
     query,
@@ -621,7 +623,7 @@ app.get('/api/stocks/search', (req, res) => {
 app.get('/api/stocks/sector/:sector', (req, res) => {
   const sector = req.params.sector;
   const stocks = stockCache.getStocksBySector(sector);
-  
+
   res.json({
     success: true,
     sector,
@@ -636,7 +638,7 @@ app.get('/api/stocks/sector/:sector', (req, res) => {
  */
 app.get('/api/stocks/cache-stats', (req, res) => {
   const stats = stockCache.getStats();
-  
+
   res.json({
     success: true,
     stats,
@@ -701,7 +703,7 @@ app.get('/api/stocks/top100', async (req, res) => {
 // GET /api/stocks/:ticker
 app.get('/api/stocks/:ticker', async (req, res) => {
   const ticker = req.params.ticker.toUpperCase();
-  
+
   // Try cache first
   const cached = stockCache.getStock(ticker);
   if (cached) {
@@ -719,7 +721,7 @@ app.get('/api/stocks/:ticker', async (req, res) => {
       lastUpdated: cached.lastUpdated
     });
   }
-  
+
   // Fallback to live data
   try {
     const quote = await yahooFinance.quote(ticker);
@@ -771,9 +773,9 @@ app.get('/api/articles/market', async (req, res) => {
       cached: true
     });
   } catch (error) {
-    res.status(500).json({ 
-      success: false, 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      error: error.message
     });
   }
 });
@@ -803,9 +805,9 @@ app.get('/api/articles/stock/:ticker', async (req, res) => {
       cached: true
     });
   } catch (error) {
-    res.status(500).json({ 
-      success: false, 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      error: error.message
     });
   }
 });
@@ -835,9 +837,9 @@ app.get('/api/articles/politician/:name', async (req, res) => {
       cached: true
     });
   } catch (error) {
-    res.status(500).json({ 
-      success: false, 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      error: error.message
     });
   }
 });
@@ -857,9 +859,9 @@ app.post('/api/articles/refresh', refreshLimiter, async (req, res) => {
       stats
     });
   } catch (error) {
-    res.status(500).json({ 
-      success: false, 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      error: error.message
     });
   }
 });
@@ -872,7 +874,7 @@ app.get('/api/articles/stats', async (req, res) => {
   try {
     const stats = await articleCache.getCacheStats();
     const refreshStats = await articleCache.getRefreshStats();
-    
+
     res.json({
       success: true,
       stats,
@@ -896,7 +898,7 @@ app.get('/api/articles/refresh-history', async (req, res) => {
   try {
     const limit = parseInt(req.query.limit) || 10;
     const history = await articleCache.getRefreshHistory(limit);
-    
+
     res.json({
       success: true,
       history
@@ -918,7 +920,7 @@ app.get('/api/stocks/all', async (req, res) => {
   try {
     const forceRefresh = req.query.refresh === 'true';
     const stockData = await stockMarketData.getStockData(forceRefresh);
-    
+
     res.json({
       success: true,
       count: Object.keys(stockData).length,
@@ -1029,7 +1031,7 @@ app.get('/api/stocks/search', async (req, res) => {
     const query = req.query.q || '';
     const stockData = await stockMarketData.getStockData();
     const results = stockMarketData.searchStocks(query, stockData);
-    
+
     res.json({
       success: true,
       query,
@@ -1052,7 +1054,7 @@ app.get('/api/stocks/movers', async (req, res) => {
     const limit = parseInt(req.query.limit) || 20;
     const stockData = await stockMarketData.getStockData();
     const movers = stockMarketData.getTopMovers(stockData, type, limit);
-    
+
     res.json({
       success: true,
       type,
@@ -1074,7 +1076,7 @@ app.get('/api/stocks/sector/:sector', async (req, res) => {
     const sector = req.params.sector;
     const stockData = await stockMarketData.getStockData();
     const stocks = stockMarketData.getStocksBySector(stockData, sector);
-    
+
     res.json({
       success: true,
       sector,
@@ -1115,7 +1117,7 @@ app.get('/api/stocks/quote/:symbol', async (req, res) => {
   try {
     const symbol = req.params.symbol.toUpperCase();
     const quotes = await stockMarketData.fetchStockQuotes([symbol]);
-    
+
     if (quotes[symbol]) {
       res.json({
         success: true,
@@ -1141,27 +1143,27 @@ async function startServer() {
   try {
     await connectDB();
     console.log('✅ Database connected successfully');
-    
+
     app.listen(PORT, () => {
       console.log(`\n🚀 Yahoo Finance backend running on port ${PORT}`);
       console.log(`📁 Static files served from: ${staticDir}`);
       console.log(`💾 Article cache system initialized`);
-      
+
       // Start scheduled tasks
-    scheduler.startScheduledRefresh('0 */6 * * *');        // Every 6 hours
-    scheduler.startMidnightScraper('0 0 * * *');           // Daily at midnight
-    scheduler.startIntradayStockUpdates();                 // Every 5 minutes
-    scheduler.startHistoricalBackfill('30 1 * * *');       // Daily historical backfill
-    scheduler.startStockCacheRefresh('0 3,9,15,21 * * *'); // Every 6 hours (offset)
+      scheduler.startScheduledRefresh('0 */6 * * *');        // Every 6 hours
+      scheduler.startMidnightScraper('0 0 * * *');           // Daily at midnight
+      scheduler.startIntradayStockUpdates();                 // Every 5 minutes
+      scheduler.startHistoricalBackfill('30 1 * * *');       // Daily historical backfill
+      scheduler.startStockCacheRefresh('0 3,9,15,21 * * *'); // Every 6 hours (offset)
       scheduler.startDailyCleanup('0 2 * * *');         // Daily at 2 AM
-  scheduler.startNewsletterDigest(process.env.NEWSLETTER_DAILY_CRON);
-      
+      scheduler.startNewsletterDigest(process.env.NEWSLETTER_DAILY_CRON);
+
       // Start self-ping to keep Render instance awake (only in production)
       const appUrl = process.env.RENDER_EXTERNAL_URL || process.env.APP_URL;
       if (appUrl) {
         scheduler.startSelfPing(appUrl);
       }
-      
+
       // Initialize stock cache in background with smaller batches
       console.log('📊 Initializing stock cache in background...');
       stockCache.refreshAll().then(result => {
@@ -1179,7 +1181,7 @@ async function startServer() {
           });
         }, 5000);
       }
-      
+
       // Initialize pinger service to keep server alive
       if (process.env.APP_URL) {
         console.log(`🔄 Pinger service initialized for ${process.env.APP_URL}`);
@@ -1188,7 +1190,7 @@ async function startServer() {
       } else {
         console.log('ℹ️  Pinger service not started (APP_URL not configured)');
       }
-      
+
       console.log('\n✅ Server ready for requests\n');
     });
   } catch (error) {

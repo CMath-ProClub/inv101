@@ -143,7 +143,8 @@ export default function SignInPage() {
             </div>
 
             <div className="flex flex-col gap-6 rounded-3xl border border-outline/10 bg-surface-card/85 p-6 shadow-card backdrop-blur">
-              <SignIn appearance={signInAppearance} signUpUrl="/sign-up" afterSignInUrl="/" redirectUrl="/" />
+              <SignIn appearance={signInAppearance} signUpUrl="/sign-up" />
+
 
               <p className="text-center text-sm text-text-secondary">
                 New to Investing101?

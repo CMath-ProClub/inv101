@@ -9,8 +9,16 @@ import {
   CardTitle,
 } from "../../../components/ui/card";
 import { StatusBanner } from "../../../components/ui/status-banner";
-import { K401GrowthCalculatorForm } from "../../../components/calculators/k401-growth-calculator-form";
-import { RetirementReadinessForm } from "../../../components/calculators/retirement-readiness-form";
+import dynamic from "next/dynamic";
+
+const K401GrowthCalculatorForm = dynamic(
+  () => import("../../../components/calculators/k401-growth-calculator-form").then((mod) => mod.K401GrowthCalculatorForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
+const RetirementReadinessForm = dynamic(
+  () => import("../../../components/calculators/retirement-readiness-form").then((mod) => mod.RetirementReadinessForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
 
 export const metadata: Metadata = {
   title: "Retirement Calculators",

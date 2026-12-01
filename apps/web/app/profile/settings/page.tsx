@@ -3,6 +3,7 @@ import { ThemeGrid } from "../../../components/settings/theme-grid";
 import { ThemeSwitcher } from "../../../components/ui/theme-switcher";
 import { Badge } from "../../../components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../../components/ui/card";
+import { BackLink } from "../../../components/layout/back-link";
 import { cn } from "../../../lib/utils";
 
 type ToggleSetting = {
@@ -82,7 +83,7 @@ function ToggleRow({ setting }: { setting: ToggleSetting }) {
         <p className="text-sm text-text-secondary">{setting.description}</p>
         {setting.meta ? <p className="text-xs uppercase tracking-[0.35em] text-text-muted">{setting.meta}</p> : null}
       </div>
-      <label className={cn("relative inline-flex h-7 w-12 cursor-pointer items-center", setting.disabled && "opacity-40")}> 
+      <label className={cn("relative inline-flex h-7 w-12 cursor-pointer items-center", setting.disabled && "opacity-40")}>
         <input
           id={setting.id}
           type="checkbox"
@@ -104,6 +105,7 @@ function ToggleRow({ setting }: { setting: ToggleSetting }) {
 export default function ProfileSettingsPage() {
   return (
     <div className="space-y-10">
+      <BackLink href="/profile" label="Back to Profile" />
       <header className="space-y-3">
         <Badge variant="soft">Profile · Settings</Badge>
         <h1 className="text-4xl font-semibold text-text-primary">Personalize your Investing101 hub</h1>

@@ -8,10 +8,21 @@ import {
   CardHeader,
   CardTitle,
 } from "../../../components/ui/card";
+import dynamic from "next/dynamic";
 import { StatusBanner } from "../../../components/ui/status-banner";
-import { IntrinsicValueCalculatorForm } from "../../../components/calculators/intrinsic-value-calculator-form";
-import { DividendYieldCalculatorForm } from "../../../components/calculators/dividend-yield-calculator-form";
-import { PeRatioCalculatorForm } from "../../../components/calculators/pe-ratio-calculator-form";
+
+const IntrinsicValueCalculatorForm = dynamic(
+  () => import("../../../components/calculators/intrinsic-value-calculator-form").then((mod) => mod.IntrinsicValueCalculatorForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
+const DividendYieldCalculatorForm = dynamic(
+  () => import("../../../components/calculators/dividend-yield-calculator-form").then((mod) => mod.DividendYieldCalculatorForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
+const PeRatioCalculatorForm = dynamic(
+  () => import("../../../components/calculators/pe-ratio-calculator-form").then((mod) => mod.PeRatioCalculatorForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
 
 export const metadata: Metadata = {
   title: "Stock Calculators",

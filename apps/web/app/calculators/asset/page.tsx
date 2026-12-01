@@ -8,10 +8,21 @@ import {
   CardHeader,
   CardTitle,
 } from "../../../components/ui/card";
+import dynamic from "next/dynamic";
 import { StatusBanner } from "../../../components/ui/status-banner";
-import { AssetRebalancerForm } from "../../../components/calculators/asset-rebalancer-form";
-import { MptOptimizerForm } from "../../../components/calculators/mpt-optimizer-form";
-import { AssetMixHelper } from "../../../components/calculators/asset-mix-helper";
+
+const AssetRebalancerForm = dynamic(
+  () => import("../../../components/calculators/asset-rebalancer-form").then((mod) => mod.AssetRebalancerForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
+const MptOptimizerForm = dynamic(
+  () => import("../../../components/calculators/mpt-optimizer-form").then((mod) => mod.MptOptimizerForm),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
+const AssetMixHelper = dynamic(
+  () => import("../../../components/calculators/asset-mix-helper").then((mod) => mod.AssetMixHelper),
+  { loading: () => <div className="h-96 w-full animate-pulse rounded-2xl bg-surface-muted/50" /> }
+);
 
 export const metadata: Metadata = {
   title: "Asset Allocation Calculators",
